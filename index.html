@@ -1,0 +1,345 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Kids Coloring World</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(135deg,#fff0f7,#e6f7ff);font-family:Arial,sans-serif;color:#45516a;text-align:center}
+header{padding:14px 5px 5px}
+h1{margin:0;color:#ff65a3;font-size:27px}
+header p{margin:7px}
+.gallery{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:10px}
+.scene{background:white;border:3px solid white;border-radius:14px;padding:9px 12px;font-weight:bold;color:#56627b;font-size:14px}
+.scene.active{border-color:#ff65a3;background:#fff0f7}
+.layout{display:flex;justify-content:center;align-items:flex-start;gap:10px;padding:8px;max-width:950px;margin:auto}
+.sample,.work{background:white;border-radius:17px;padding:9px;box-shadow:0 3px 12px #0001}
+.sample{width:170px;flex-shrink:0}
+.work{flex:1;min-width:0}
+h3{margin:5px 0 10px}
+svg{width:100%;height:auto;display:block}
+#drawing [data-part]{stroke:#333;stroke-width:4;stroke-linejoin:round;stroke-linecap:round;cursor:pointer}
+#drawing [data-part]:active{opacity:.75}
+.palette{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;padding:12px 6px}
+.swatch{width:35px;height:35px;border-radius:50%;border:3px solid white;box-shadow:0 1px 5px #999}
+.swatch.active{outline:3px solid #333;transform:scale(1.12)}
+.controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:8px 5px 18px}
+.action{border:0;border-radius:12px;padding:12px 15px;color:white;font-weight:bold;font-size:14px;background:#8291ed}
+#undo{background:#ff9c54}#reset{background:#ff719f}#save{background:#35b98a}#sound{background:#a47be9}
+.spark{position:fixed;pointer-events:none;font-size:24px;animation:pop .7s forwards;z-index:10}
+@keyframes pop{to{transform:translateY(-50px) scale(1.7) rotate(35deg);opacity:0}}
+footer{font-size:12px;padding:10px;color:#8490a5}
+@media(max-width:600px){.sample{width:105px;padding:5px}.layout{gap:6px;padding:5px}.work{padding:5px}.scene{padding:8px;font-size:12px}.swatch{width:31px;height:31px}.action{padding:10px;font-size:12px}h1{font-size:24px}}
+</style>
+</head>
+<body>
+<header>
+<h1>🌈 Kids Coloring World 🌈</h1>
+<p>Choose a picture and make it beautiful!</p>
+</header>
+
+<div class="gallery" id="gallery"></div>
+
+<div class="layout">
+ <div class="sample">
+  <h3>⭐ Sample</h3>
+  <div id="reference"></div>
+  <p style="font-size:12px">Look and color!</p>
+ </div>
+ <div class="work">
+  <h3>🎨 Your Picture</h3>
+  <div id="canvas"></div>
+ </div>
+</div>
+
+<h3>🎨 Choose Your Color</h3>
+<div class="palette" id="palette"></div>
+<div class="controls">
+<button class="action" id="undo">↩ Undo</button>
+<button class="action" id="reset">🔄 Reset</button>
+<button class="action" id="sound">🔊 Sound On</button>
+<button class="action" id="save">📸 Save PNG</button>
+</div>
+<footer>💖 Made for little artists 💖</footer>
+
+<script>
+const colors=[
+"#ff4d6d","#ff8c42","#ffd93d","#7bdc65",
+"#32c5a5","#48bfe3","#4385ff","#8b65d9",
+"#d66efd","#ff80b5","#9b633f","#f5d6b3",
+"#ffffff","#d8e5ed","#343434","#f2a7c5",
+"#a5d6a7","#b39ddb"
+];
+
+const pictures=[
+{name:"🦋 Butterfly",art:`
+<path data-part fill="#ff9bc8" d="M195 160C110 20 15 65 65 190Q100 260 195 190Z"/>
+<path data-part fill="#ffcc55" d="M205 160C290 20 385 65 335 190Q300 260 205 190Z"/>
+<path data-part fill="#a6e6ff" d="M190 190Q80 170 95 270Q150 300 195 205Z"/>
+<path data-part fill="#c9a0ff" d="M210 190Q320 170 305 270Q250 300 205 205Z"/>
+<ellipse data-part fill="#333" cx="200" cy="180" rx="12" ry="65"/>
+<circle data-part fill="#ffd93d" cx="200" cy="105" r="20"/>
+<path d="M190 90Q155 35 145 65M210 90Q245 35 255 65" fill="none" stroke="#333" stroke-width="5"/>
+<circle cx="194" cy="104" r="3"/><circle cx="206" cy="104" r="3"/>
+`},
+{name:"🏡 Happy House",art:`
+<path data-part fill="#ff9c5c" d="M35 155L200 25L365 155L340 180L200 75L60 180Z"/>
+<rect data-part fill="#ffe4a3" x="65" y="155" width="270" height="165" rx="5"/>
+<rect data-part fill="#a8ddff" x="95" y="190" width="75" height="65"/>
+<path d="M132 190V255M95 222H170" stroke="#333" stroke-width="5"/>
+<rect data-part fill="#9b6b4c" x="225" y="205" width="70" height="115"/>
+<circle cx="280" cy="265" r="5" fill="#ffd93d"/>
+<rect data-part fill="#a8ddff" x="235" y="110" width="55" height="45"/>
+<path d="M262 110V155M235 132H290" stroke="#333" stroke-width="4"/>
+<path data-part fill="#69c779" d="M0 310Q100 280 200 310Q300 280 400 310V340H0Z"/>
+<circle data-part fill="#ff7db0" cx="35" cy="275" r="20"/>
+<circle data-part fill="#ffd93d" cx="35" cy="275" r="8"/>
+<circle data-part fill="#ff7db0" cx="365" cy="275" r="20"/>
+<circle data-part fill="#ffd93d" cx="365" cy="275" r="8"/>
+`},
+{name:"🦄 Unicorn",art:`
+<path data-part fill="#ffe1f1" d="M85 180Q65 100 130 95Q165 70 195 120Q250 75 295 120Q350 175 300 250Q245 300 150 270Q85 250 85 180Z"/>
+<path data-part fill="#ffd95e" d="M180 125L205 25L230 130Z"/>
+<path data-part fill="#ff80b5" d="M125 120Q80 35 155 95Z"/>
+<path data-part fill="#ff80b5" d="M270 120Q340 45 305 155Z"/>
+<path data-part fill="#b68aff" d="M145 100Q200 45 260 110L225 145L175 145Z"/>
+<ellipse data-part fill="#fff" cx="160" cy="190" rx="12" ry="17"/>
+<ellipse data-part fill="#fff" cx="245" cy="190" rx="12" ry="17"/>
+<circle cx="160" cy="192" r="6"/><circle cx="245" cy="192" r="6"/>
+<path d="M185 220Q200 238 215 220" fill="none" stroke="#333" stroke-width="4"/>
+<circle data-part fill="#ff9dc6" cx="130" cy="215" r="13"/>
+<circle data-part fill="#ff9dc6" cx="275" cy="215" r="13"/>
+<path data-part fill="#ffe1f1" d="M115 250L100 325H150L160 270Z"/>
+<path data-part fill="#ffe1f1" d="M240 270L260 325H310L280 245Z"/>
+`},
+{name:"🌸 Flower Garden",art:`
+<path data-part fill="#72d78b" d="M190 155Q180 240 190 330H215Q205 240 210 155Z"/>
+<path data-part fill="#73d88c" d="M195 245Q110 180 90 250Q140 285 195 265Z"/>
+<path data-part fill="#73d88c" d="M205 280Q275 205 310 255Q260 300 205 300Z"/>
+<ellipse data-part fill="#ff85b6" cx="200" cy="75" rx="30" ry="55"/>
+<ellipse data-part fill="#ff85b6" cx="200" cy="175" rx="30" ry="55"/>
+<ellipse data-part fill="#ff85b6" cx="150" cy="125" rx="55" ry="30"/>
+<ellipse data-part fill="#ff85b6" cx="250" cy="125" rx="55" ry="30"/>
+<ellipse data-part fill="#b58aff" cx="165" cy="82" rx="30" ry="40" transform="rotate(-40 165 82)"/>
+<ellipse data-part fill="#b58aff" cx="235" cy="82" rx="30" ry="40" transform="rotate(40 235 82)"/>
+<circle data-part fill="#ffd93d" cx="200" cy="125" r="34"/>
+<circle cx="188" cy="118" r="4"/><circle cx="212" cy="118" r="4"/>
+<path d="M190 135Q200 145 210 135" fill="none" stroke="#333" stroke-width="3"/>
+<path data-part fill="#ffbd62" d="M15 315Q200 280 385 315V340H15Z"/>
+`},
+{name:"🐱 Cute Cat",art:`
+<path data-part fill="#f5d6b3" d="M90 130L85 35L165 90Q200 65 235 90L315 35L310 130Q350 220 300 285Q250 330 150 310Q60 280 90 130Z"/>
+<path data-part fill="#ffb6c1" d="M105 105L100 65L145 95Z"/>
+<path data-part fill="#ffb6c1" d="M255 95L300 65L295 105Z"/>
+<ellipse data-part fill="#fff" cx="155" cy="175" rx="20" ry="25"/>
+<ellipse data-part fill="#fff" cx="245" cy="175" rx="20" ry="25"/>
+<ellipse cx="155" cy="180" rx="8" ry="12"/>
+<ellipse cx="245" cy="180" rx="8" ry="12"/>
+<path data-part fill="#ff8fa8" d="M185 210L215 210L200 225Z"/>
+<path d="M200 225V240M200 240Q180 260 165 240M200 240Q220 260 235 240" fill="none" stroke="#333" stroke-width="4"/>
+<path d="M150 220L75 205M150 235L75 245M250 220L325 205M250 235L325 245" stroke="#333" stroke-width="3"/>
+`},
+{name:"🐰 Bunny",art:`
+<ellipse data-part fill="#fff0e6" cx="145" cy="90" rx="35" ry="85" transform="rotate(-12 145 90)"/>
+<ellipse data-part fill="#ffb6c9" cx="145" cy="90" rx="18" ry="60" transform="rotate(-12 145 90)"/>
+<ellipse data-part fill="#fff0e6" cx="255" cy="90" rx="35" ry="85" transform="rotate(12 255 90)"/>
+<ellipse data-part fill="#ffb6c9" cx="255" cy="90" rx="18" ry="60" transform="rotate(12 255 90)"/>
+<circle data-part fill="#fff0e6" cx="200" cy="205" r="100"/>
+<ellipse data-part fill="#fff" cx="165" cy="190" rx="13" ry="18"/>
+<ellipse data-part fill="#fff" cx="235" cy="190" rx="13" ry="18"/>
+<circle cx="165" cy="190" r="6"/><circle cx="235" cy="190" r="6"/>
+<path data-part fill="#ff8fa8" d="M185 220L215 220L200 235Z"/>
+<path d="M200 235Q180 255 165 235M200 235Q220 255 235 235" fill="none" stroke="#333" stroke-width="4"/>
+<circle data-part fill="#ffb6c9" cx="115" cy="225" r="17"/>
+<circle data-part fill="#ffb6c9" cx="285" cy="225" r="17"/>
+<ellipse data-part fill="#fff" cx="200" cy="305" rx="35" ry="22"/>
+`},
+{name:"🦕 Dinosaur",art:`
+<path data-part fill="#82d982" d="M75 250Q40 185 95 135L140 110L155 45L190 100L220 45L250 105L285 55L290 135Q350 165 330 245Q315 315 225 310H145Q90 310 75 250Z"/>
+<path data-part fill="#82d982" d="M85 220Q30 220 15 175Q60 195 100 185Z"/>
+<path data-part fill="#a6e6ff" d="M145 250Q155 310 125 330H175L190 270Z"/>
+<path data-part fill="#a6e6ff" d="M245 255Q255 310 230 330H280L290 270Z"/>
+<ellipse data-part fill="#fff" cx="265" cy="165" rx="20" ry="24"/>
+<circle cx="270" cy="165" r="8"/>
+<path d="M285 210Q310 225 325 210" fill="none" stroke="#333" stroke-width="4"/>
+<circle data-part fill="#ffcf64" cx="175" cy="160" r="10"/>
+<circle data-part fill="#ffcf64" cx="215" cy="145" r="10"/>
+<circle data-part fill="#ffcf64" cx="235" cy="205" r="10"/>
+`},
+{name:"🐠 Colorful Fish",art:`
+<path data-part fill="#ffb84d" d="M55 170Q155 55 285 170Q155 285 55 170Z"/>
+<path data-part fill="#ff7ca8" d="M280 170L370 95V245Z"/>
+<path data-part fill="#8bceff" d="M160 90L205 35L240 120Z"/>
+<path data-part fill="#8bceff" d="M160 250L205 305L240 220Z"/>
+<path data-part fill="#fff" d="M115 145Q150 110 180 145Q150 180 115 145Z"/>
+<circle cx="150" cy="145" r="10"/>
+<path d="M75 195Q110 220 135 195" fill="none" stroke="#333" stroke-width="3"/>
+<circle data-part fill="#ffdf69" cx="220" cy="170" r="20"/>
+<path data-part fill="#b58aff" d="M175 130L220 155L175 175Z"/>
+`},
+{name:"🏰 Princess Castle",art:`
+<rect data-part fill="#ffb6d5" x="90" y="155" width="220" height="165"/>
+<rect data-part fill="#b9a4ff" x="45" y="115" width="65" height="205"/>
+<rect data-part fill="#b9a4ff" x="290" y="115" width="65" height="205"/>
+<rect data-part fill="#ffb6d5" x="155" y="80" width="90" height="240"/>
+<path data-part fill="#ffcf65" d="M35 115L78 30L120 115Z"/>
+<path data-part fill="#ffcf65" d="M280 115L322 30L365 115Z"/>
+<path data-part fill="#ffcf65" d="M145 80L200 5L255 80Z"/>
+<path data-part fill="#8ed9ff" d="M165 150Q200 110 235 150V205H165Z"/>
+<path data-part fill="#8ed9ff" d="M60 165Q77 135 95 165V205H60Z"/>
+<path data-part fill="#8ed9ff" d="M305 165Q322 135 340 165V205H305Z"/>
+<path data-part fill="#a77a58" d="M170 240Q200 205 230 240V320H170Z"/>
+<path data-part fill="#79d88c" d="M0 310Q200 280 400 310V340H0Z"/>
+`},
+{name:"🚀 Space Rocket",art:`
+<path data-part fill="#ff7ca8" d="M200 25Q300 105 265 255H135Q100 105 200 25Z"/>
+<path data-part fill="#ffcf65" d="M200 25Q225 60 240 95H160Q175 60 200 25Z"/>
+<path data-part fill="#83d9ff" d="M165 140Q200 105 235 140V195H165Z"/>
+<circle cx="200" cy="165" r="17" fill="#fff"/>
+<path data-part fill="#b58aff" d="M135 205L65 285L145 265Z"/>
+<path data-part fill="#b58aff" d="M265 205L335 285L255 265Z"/>
+<path data-part fill="#ff9d47" d="M155 255L175 330L200 285L225 330L245 255Z"/>
+<path data-part fill="#ffdb58" d="M180 260L190 310L200 285L210 310L220 260Z"/>
+<circle data-part fill="#ffcf65" cx="55" cy="65" r="15"/>
+<circle data-part fill="#ffcf65" cx="335" cy="65" r="12"/>
+<path d="M35 150L50 150M42 143V157M335 175L355 175M345 165V185" stroke="#333" stroke-width="4"/>
+`}
+];
+
+const gallery=document.getElementById("gallery");
+const canvas=document.getElementById("canvas");
+const reference=document.getElementById("reference");
+const palette=document.getElementById("palette");
+let current=0,selected=colors[0],history=[],soundOn=true;
+
+function svgArt(art){
+return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 340">${art}</svg>`;
+}
+
+pictures.forEach((pic,i)=>{
+ const b=document.createElement("button");
+ b.className="scene"+(i===0?" active":"");
+ b.textContent=(i+1)+". "+pic.name;
+ b.onclick=()=>choose(i);
+ gallery.appendChild(b);
+});
+
+colors.forEach((color,i)=>{
+ const b=document.createElement("button");
+ b.className="swatch"+(i===0?" active":"");
+ b.style.background=color;
+ b.setAttribute("aria-label","Color "+(i+1));
+ b.onclick=()=>{
+ selected=color;
+ document.querySelectorAll(".swatch").forEach(x=>x.classList.remove("active"));
+ b.classList.add("active");
+ playTone(520);
+ };
+ palette.appendChild(b);
+});
+
+function choose(i){
+ current=i;
+ document.querySelectorAll(".scene").forEach((b,j)=>b.classList.toggle("active",j===i));
+ render();
+ playTone(500);
+}
+
+function render(){
+ const pic=pictures[current];
+ const art=svgArt(pic.art);
+ canvas.innerHTML=art;
+ reference.innerHTML=art;
+ canvas.querySelector("svg").id="drawing";
+ reference.querySelectorAll("[data-part]").forEach(x=>{
+   x.style.cursor="default";
+ });
+ reference.querySelectorAll("[data-part]").forEach(x=>{
+   x.style.strokeWidth="3";
+ });
+ canvas.querySelectorAll("[data-part]").forEach(part=>{
+   part.addEventListener("click",()=>paint(part));
+   part.addEventListener("touchend",e=>{
+     e.preventDefault();
+     paint(part);
+   },{passive:false});
+ });
+ history=[];
+}
+
+function paint(part){
+ history.push({part:part,fill:part.getAttribute("fill")});
+ part.setAttribute("fill",selected);
+ playTone(650);
+ sparkle();
+}
+
+function sparkle(){
+ const s=document.createElement("div");
+ s.className="spark";
+ s.textContent=["✨","⭐","💖","🌟"][Math.floor(Math.random()*4)];
+ s.style.left=(25+Math.random()*50)+"%";
+ s.style.top=(35+Math.random()*35)+"%";
+ document.body.appendChild(s);
+ setTimeout(()=>s.remove(),750);
+}
+
+function playTone(freq){
+ if(!soundOn)return;
+ try{
+  const ctx=new(window.AudioContext||window.webkitAudioContext)();
+  const osc=ctx.createOscillator();
+  const gain=ctx.createGain();
+  osc.frequency.value=freq;
+  gain.gain.setValueAtTime(.07,ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.15);
+  osc.connect(gain);gain.connect(ctx.destination);
+  osc.start();osc.stop(ctx.currentTime+.15);
+  osc.onended=()=>ctx.close();
+ }catch(e){}
+}
+
+document.getElementById("undo").onclick=()=>{
+ const last=history.pop();
+ if(last)last.part.setAttribute("fill",last.fill);
+ playTone(400);
+};
+
+document.getElementById("reset").onclick=()=>{
+ render();
+ playTone(350);
+};
+
+document.getElementById("sound").onclick=e=>{
+ soundOn=!soundOn;
+ e.target.textContent=soundOn?"🔊 Sound On":"🔇 Sound Off";
+};
+
+document.getElementById("save").onclick=()=>{
+ const svg=canvas.querySelector("svg").cloneNode(true);
+ const source=new XMLSerializer().serializeToString(svg);
+ const blob=new Blob([source],{type:"image/svg+xml"});
+ const url=URL.createObjectURL(blob);
+ const img=new Image();
+ img.onload=()=>{
+  const c=document.createElement("canvas");
+  c.width=800;c.height=680;
+  const ctx=c.getContext("2d");
+  ctx.fillStyle="white";
+  ctx.fillRect(0,0,800,680);
+  ctx.drawImage(img,0,0,800,680);
+  const a=document.createElement("a");
+  a.download="My-Coloring-"+(current+1)+".png";
+  a.href=c.toDataURL("image/png");
+  a.click();
+  URL.revokeObjectURL(url);
+ };
+ img.src=url;
+};
+
+render();
+</script>
+</body>
+</html>
